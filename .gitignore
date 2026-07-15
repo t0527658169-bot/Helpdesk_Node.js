@@ -1,0 +1,17 @@
+# תלויות
+node_modules/
+
+# משתני סביבה — לא לשתף!
+.env
+
+# קבצים שהועלו
+uploads/*
+!uploads/.gitkeep
+
+# לוגים
+*.log
+npm-debug.log*
+
+# מערכת הפעלה
+.DS_Store
+Thumbs.db

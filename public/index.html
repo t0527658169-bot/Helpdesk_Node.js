@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpDesk</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== מסכי אימות (לא מחובר) ===== -->
+  <div id="auth-wrap">
+    <!-- לוגין -->
+    <div id="screen-login" class="auth-box">
+      <h1>HelpDesk</h1>
+      <h2>התחברות</h2>
+      <input id="l-email" type="email" placeholder="אימייל" />
+      <input id="l-pass"  type="password" placeholder="סיסמה" />
+      <button onclick="login()">כניסה</button>
+      <p>אין לך חשבון? <a onclick="show('screen-register')">הרשמה</a></p>
+      <div id="l-err" class="err"></div>
+    </div>
+
+    <!-- הרשמה -->
+    <div id="screen-register" class="auth-box hidden">
+      <h1>HelpDesk</h1>
+      <h2>הרשמה</h2>
+      <input id="r-name"  type="text"     placeholder="שם מלא" />
+      <input id="r-email" type="email"    placeholder="אימייל" />
+      <input id="r-pass"  type="password" placeholder="סיסמה (מינ׳ 6 תווים)" />
+      <input id="r-phone" type="text"     placeholder="טלפון (אופציונלי)" />
+      <button onclick="register()">הרשמה</button>
+      <p>יש לך חשבון? <a onclick="show('screen-login')">התחברות</a></p>
+      <div id="r-err" class="err"></div>
+    </div>
+  </div>
+
+  <!-- ===== אפליקציה ראשית (מחובר) ===== -->
+  <div id="app" class="hidden">
+
+    <!-- סרגל ניווט עליון -->
+    <nav>
+      <span class="brand">HelpDesk</span>
+      <div class="nav-links">
+        <a onclick="showPage('dashboard')">דשבורד</a>
+        <a onclick="showPage('tickets')">קריאות</a>
+        <a id="nav-new"    onclick="showPage('new-ticket')" class="hidden">קריאה חדשה</a>
+        <a id="nav-users"  onclick="showPage('users')"      class="hidden">משתמשים</a>
+      </div>
+      <div class="nav-right">
+        <span id="nav-notif" class="notif-bell" onclick="showPage('notifs')">🔔 <span id="notif-count"></span></span>
+        <span id="nav-name"></span>
+        <button onclick="logout()">יציאה</button>
+      </div>
+    </nav>
+
+    <!-- דשבורד -->
+    <div id="page-dashboard" class="page hidden">
+      <h2>דשבורד</h2>
+      <div class="cards">
+        <div class="card"><div class="num" id="d-total"></div><div>סה״כ קריאות</div></div>
+        <div class="card open"><div class="num" id="d-open"></div><div>פתוחות</div></div>
+        <div class="card prog"><div class="num" id="d-prog"></div><div>בטיפול</div></div>
+        <div class="card done"><div class="num" id="d-done"></div><div>נפתרו</div></div>
+      </div>
+    </div>
+
+    <!-- רשימת קריאות -->
+    <div id="page-tickets" class="page hidden">
+      <div class="page-head">
+        <h2>קריאות שירות</h2>
+        <div class="filters">
+          <select id="f-status" onchange="loadTickets()">
+            <option value="">כל הסטטוסים</option>
+            <option value="open">פתוח</option>
+            <option value="in-progress">בטיפול</option>
+            <option value="resolved">נפתר</option>
+            <option value="closed">סגור</option>
+          </select>
+          <select id="f-priority" onchange="loadTickets()">
+            <option value="">כל העדיפויות</option>
+            <option value="low">נמוכה</option>
+            <option value="medium">בינונית</option>
+            <option value="high">גבוהה</option>
+            <option value="urgent">דחוף</option>
+          </select>
+        </div>
+      </div>
+      <div id="ticket-list"></div>
+    </div>
+
+    <!-- יצירת קריאה חדשה -->
+    <div id="page-new-ticket" class="page hidden">
+      <h2>פתיחת קריאה חדשה</h2>
+      <div class="form-box">
+        <input  id="nt-title" type="text"     placeholder="כותרת" />
+        <textarea id="nt-desc"               placeholder="תיאור הבעיה"></textarea>
+        <select id="nt-priority">
+          <option value="low">עדיפות נמוכה</option>
+          <option value="medium" selected>עדיפות בינונית</option>
+          <option value="high">עדיפות גבוהה</option>
+          <option value="urgent">דחוף</option>
+        </select>
+        <div class="upload-area">
+          <label>צרף קובץ (תמונה / PDF):</label>
+          <input id="nt-file" type="file" accept=".jpg,.jpeg,.png,.gif,.pdf" />
+        </div>
+        <button onclick="createTicket()">פתח קריאה</button>
+        <div id="nt-err" class="err"></div>
+      </div>
+    </div>
+
+    <!-- עמוד קריאה בודדת + צ'אט -->
+    <div id="page-ticket-detail" class="page hidden">
+      <button class="back-btn" onclick="showPage('tickets')">← חזרה</button>
+      <div id="td-header"></div>
+
+      <!-- עדכון סטטוס לטכנאי ומנהל -->
+      <div id="td-controls" class="hidden">
+        <h3>עדכון קריאה</h3>
+        <select id="td-status">
+          <option value="open">פתוח</option>
+          <option value="in-progress">בטיפול</option>
+          <option value="resolved">נפתר</option>
+          <option value="closed">סגור</option>
+        </select>
+        <select id="td-priority">
+          <option value="low">נמוכה</option>
+          <option value="medium">בינונית</option>
+          <option value="high">גבוהה</option>
+          <option value="urgent">דחוף</option>
+        </select>
+        <!-- הקצאת טכנאי לקריאה — מנהל בלבד -->
+        <select id="td-tech" class="hidden"><option value="">— הקצה טכנאי —</option></select>
+        <button onclick="updateTicket()">שמור</button>
+        <div id="td-err" class="err"></div>
+      </div>
+
+      <!-- צ'אט -->
+      <div class="chat-wrap">
+        <h3>צ׳אט</h3>
+        <div id="chat-messages"></div>
+        <div class="chat-input">
+          <input id="chat-msg" type="text" placeholder="כתוב הודעה..." onkeydown="if(event.key==='Enter') sendReply()" />
+          <button onclick="sendReply()">שלח</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ניהול משתמשים (מנהל) -->
+    <div id="page-users" class="page hidden">
+      <h2>ניהול משתמשים</h2>
+      <div id="users-list"></div>
+    </div>
+
+    <!-- התראות -->
+    <div id="page-notifs" class="page hidden">
+      <h2>התראות</h2>
+      <div id="notifs-list"></div>
+    </div>
+
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
